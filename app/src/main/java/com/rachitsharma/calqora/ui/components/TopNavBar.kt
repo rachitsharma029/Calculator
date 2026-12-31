@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator.ui.components
+package com.rachitsharma.calqora.ui.components
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
@@ -50,7 +50,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rachitsharma.calculator.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.ui.theme.LocalCalcColors
 
 enum class MainTab(val title: String) {
     BASIC("Basic"),

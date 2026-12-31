@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator.data
+package com.rachitsharma.calqora.data
 
 import android.content.Context
 import android.content.Intent
@@ -6,7 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
-import com.rachitsharma.calculator.BuildConfig
+import com.rachitsharma.calqora.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -34,7 +34,7 @@ sealed class UpdateCheckResult {
 object AppUpdater {
 
     private const val LATEST_API_URL =
-        "https://api.github.com/repos/rachitsharma029/Calculator/releases/latest"
+        "https://api.github.com/repos/rachitsharma029/Calqora/releases/latest"
 
     suspend fun checkForUpdates(): UpdateCheckResult = withContext(Dispatchers.IO) {
         try {
@@ -43,7 +43,7 @@ object AppUpdater {
                 connectTimeout = 9000
                 readTimeout = 9000
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "Calculator-Android/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("User-Agent", "Calqora-Android/${BuildConfig.VERSION_NAME}")
             }
             val code = conn.responseCode
             if (code == 404) {
@@ -115,14 +115,14 @@ object AppUpdater {
             // Remove stale cached APKs
             dir.listFiles()?.forEach { it.delete() }
             val safeName = release.apkName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-            val target = File(dir, safeName.ifBlank { "Calculator-update.apk" })
+            val target = File(dir, safeName.ifBlank { "Calqora-update.apk" })
 
             val conn = (URL(release.downloadUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
                 connectTimeout = 15000
                 readTimeout = 30000
                 setRequestProperty("Accept", "application/octet-stream")
-                setRequestProperty("User-Agent", "Calculator-Android/${BuildConfig.VERSION_NAME}")
+                setRequestProperty("User-Agent", "Calqora-Android/${BuildConfig.VERSION_NAME}")
             }
             val code = conn.responseCode
             if (code !in 200..299) {

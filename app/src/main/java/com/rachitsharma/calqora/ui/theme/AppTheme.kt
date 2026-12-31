@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator.ui.theme
+package com.rachitsharma.calqora.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -17,8 +17,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.rachitsharma.calculator.R
-import com.rachitsharma.calculator.data.ThemeMode
+import com.rachitsharma.calqora.R
+import com.rachitsharma.calqora.data.ThemeMode
 
 data class AppFontOption(
     val id: String,

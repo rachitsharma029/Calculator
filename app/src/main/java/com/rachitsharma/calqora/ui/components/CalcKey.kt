@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator.ui.components
+package com.rachitsharma.calqora.ui.components
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState

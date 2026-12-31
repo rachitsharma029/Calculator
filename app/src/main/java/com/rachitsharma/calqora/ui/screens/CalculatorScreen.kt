@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator.ui.screens
+package com.rachitsharma.calqora.ui.screens
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -42,11 +42,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rachitsharma.calculator.engine.AngleUnit
-import com.rachitsharma.calculator.engine.MathEngine
-import com.rachitsharma.calculator.engine.NumberFormatStyle
-import com.rachitsharma.calculator.ui.components.CalcKey
-import com.rachitsharma.calculator.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.engine.AngleUnit
+import com.rachitsharma.calqora.engine.MathEngine
+import com.rachitsharma.calqora.engine.NumberFormatStyle
+import com.rachitsharma.calqora.ui.components.CalcKey
+import com.rachitsharma.calqora.ui.theme.LocalCalcColors
 
 @Composable
 fun CalculatorScreen(
@@ -106,7 +106,7 @@ fun CalculatorScreen(
                 }
                 .clickable(enabled = formattedExpr.isNotEmpty()) {
                     val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clip.setPrimaryClip(ClipData.newPlainText("Calculator", formattedExpr))
+                    clip.setPrimaryClip(ClipData.newPlainText("Calqora", formattedExpr))
                     Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
                 },
             contentAlignment = Alignment.BottomEnd

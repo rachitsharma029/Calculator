@@ -43,14 +43,14 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             mkdir -p "$RUNNER_TEMP/keys"
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keys/calculator-release.jks"
-            echo "CALC_KEYSTORE_PATH=$RUNNER_TEMP/keys/calculator-release.jks" >> "$GITHUB_ENV"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keys/calqora-release.jks"
+            echo "CALC_KEYSTORE_PATH=$RUNNER_TEMP/keys/calqora-release.jks" >> "$GITHUB_ENV"
           fi
 
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
-      - name: Run unit tests & lint
+      - name: Run unit tests
         run: ./gradlew testDebugUnitTest --no-daemon
 
       - name: Build signed release APK
@@ -73,8 +73,8 @@ jobs:
           TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/Calculator-${TAG_NAME}.apk"
-          (cd dist && sha256sum "Calculator-${TAG_NAME}.apk" > "Calculator-${TAG_NAME}.apk.sha256")
+          cp app/build/outputs/apk/release/app-release.apk "dist/Calqora-${TAG_NAME}.apk"
+          (cd dist && sha256sum "Calqora-${TAG_NAME}.apk" > "Calqora-${TAG_NAME}.apk.sha256")
           ls -lh dist/
 
       - name: Upload APK to GitHub Release
@@ -83,9 +83,9 @@ jobs:
           TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" "dist/Calculator-${TAG_NAME}.apk" "dist/Calculator-${TAG_NAME}.apk.sha256" --clobber
+            gh release upload "$TAG_NAME" "dist/Calqora-${TAG_NAME}.apk" "dist/Calqora-${TAG_NAME}.apk.sha256" --clobber
           else
-            gh release create "$TAG_NAME" "dist/Calculator-${TAG_NAME}.apk" "dist/Calculator-${TAG_NAME}.apk.sha256" \
-              --title "Calculator ${TAG_NAME}" \
+            gh release create "$TAG_NAME" "dist/Calqora-${TAG_NAME}.apk" "dist/Calqora-${TAG_NAME}.apk.sha256" \
+              --title "Calqora ${TAG_NAME}" \
               --generate-notes
           fi

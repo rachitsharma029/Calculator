@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator
+package com.rachitsharma.calqora
 
 import android.os.Build
 import android.os.Bundle
@@ -36,23 +36,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import com.rachitsharma.calculator.data.AppPreferences
-import com.rachitsharma.calculator.data.AppSettings
-import com.rachitsharma.calculator.data.CurrencyRepository
-import com.rachitsharma.calculator.data.HistoryEntry
-import com.rachitsharma.calculator.data.ThemeMode
-import com.rachitsharma.calculator.engine.ConverterCategory
-import com.rachitsharma.calculator.engine.EvalResult
-import com.rachitsharma.calculator.engine.MathEngine
-import com.rachitsharma.calculator.ui.components.MainTab
-import com.rachitsharma.calculator.ui.components.TopNavBar
-import com.rachitsharma.calculator.ui.screens.AboutScreen
-import com.rachitsharma.calculator.ui.screens.CalculatorScreen
-import com.rachitsharma.calculator.ui.screens.ConverterTabScreen
-import com.rachitsharma.calculator.ui.screens.HistorySheet
-import com.rachitsharma.calculator.ui.screens.SettingsScreen
-import com.rachitsharma.calculator.ui.theme.CalculatorTheme
-import com.rachitsharma.calculator.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.data.AppPreferences
+import com.rachitsharma.calqora.data.AppSettings
+import com.rachitsharma.calqora.data.CurrencyRepository
+import com.rachitsharma.calqora.data.HistoryEntry
+import com.rachitsharma.calqora.data.ThemeMode
+import com.rachitsharma.calqora.engine.ConverterCategory
+import com.rachitsharma.calqora.engine.EvalResult
+import com.rachitsharma.calqora.engine.MathEngine
+import com.rachitsharma.calqora.ui.components.MainTab
+import com.rachitsharma.calqora.ui.components.TopNavBar
+import com.rachitsharma.calqora.ui.screens.AboutScreen
+import com.rachitsharma.calqora.ui.screens.CalculatorScreen
+import com.rachitsharma.calqora.ui.screens.ConverterTabScreen
+import com.rachitsharma.calqora.ui.screens.HistorySheet
+import com.rachitsharma.calqora.ui.screens.SettingsScreen
+import com.rachitsharma.calqora.ui.theme.CalculatorTheme
+import com.rachitsharma.calqora.ui.theme.LocalCalcColors
 import kotlinx.coroutines.launch
 
 private enum class AppRoute {
@@ -235,7 +235,7 @@ class MainActivity : ComponentActivity() {
 
                         expression = MathEngine.formatDouble(
                             res.rawValue,
-                            com.rachitsharma.calculator.engine.NumberFormatStyle.NONE,
+                            com.rachitsharma.calqora.engine.NumberFormatStyle.NONE,
                             settings.decimalPrecision
                         ).replace("−", "-")
                         errorMsg = null

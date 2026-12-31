@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.rachitsharma.calculator"
+    namespace = "com.rachitsharma.calqora"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.rachitsharma.calculator"
+        applicationId = "com.rachitsharma.calqora"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

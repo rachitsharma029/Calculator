@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator.engine
+package com.rachitsharma.calqora.engine
 
 import java.math.BigDecimal
 import java.math.MathContext

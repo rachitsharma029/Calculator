@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator.ui.screens
+package com.rachitsharma.calqora.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,8 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rachitsharma.calculator.data.HistoryEntry
-import com.rachitsharma.calculator.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.data.HistoryEntry
+import com.rachitsharma.calqora.ui.theme.LocalCalcColors
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date

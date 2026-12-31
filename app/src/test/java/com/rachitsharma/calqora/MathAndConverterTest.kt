@@ -1,11 +1,11 @@
-package com.rachitsharma.calculator
+package com.rachitsharma.calqora
 
-import com.rachitsharma.calculator.engine.AngleUnit
-import com.rachitsharma.calculator.engine.ConverterCategory
-import com.rachitsharma.calculator.engine.EvalResult
-import com.rachitsharma.calculator.engine.MathEngine
-import com.rachitsharma.calculator.engine.NumberFormatStyle
-import com.rachitsharma.calculator.engine.UnitConverter
+import com.rachitsharma.calqora.engine.AngleUnit
+import com.rachitsharma.calqora.engine.ConverterCategory
+import com.rachitsharma.calqora.engine.EvalResult
+import com.rachitsharma.calqora.engine.MathEngine
+import com.rachitsharma.calqora.engine.NumberFormatStyle
+import com.rachitsharma.calqora.engine.UnitConverter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -86,9 +86,9 @@ class MathAndConverterTest {
 
     @Test
     fun updaterVersionComparison() {
-        assertTrue(com.rachitsharma.calculator.data.AppUpdater.compareVersions("v1.0.1", "1.0.0") > 0)
-        assertTrue(com.rachitsharma.calculator.data.AppUpdater.compareVersions("v1.1.0", "1.0.9") > 0)
-        assertEquals(0, com.rachitsharma.calculator.data.AppUpdater.compareVersions("v1.0.0", "1.0.0"))
-        assertTrue(com.rachitsharma.calculator.data.AppUpdater.compareVersions("v0.9.9", "1.0.0") < 0)
+        assertTrue(com.rachitsharma.calqora.data.AppUpdater.compareVersions("v1.0.1", "1.0.0") > 0)
+        assertTrue(com.rachitsharma.calqora.data.AppUpdater.compareVersions("v1.1.0", "1.0.9") > 0)
+        assertEquals(0, com.rachitsharma.calqora.data.AppUpdater.compareVersions("v1.0.0", "1.0.0"))
+        assertTrue(com.rachitsharma.calqora.data.AppUpdater.compareVersions("v0.9.9", "1.0.0") < 0)
     }
 }

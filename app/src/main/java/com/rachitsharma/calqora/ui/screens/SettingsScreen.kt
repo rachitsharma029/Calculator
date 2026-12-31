@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator.ui.screens
+package com.rachitsharma.calqora.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -56,16 +56,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rachitsharma.calculator.R
-import com.rachitsharma.calculator.data.AppSettings
-import com.rachitsharma.calculator.data.ThemeMode
-import com.rachitsharma.calculator.engine.AngleUnit
-import com.rachitsharma.calculator.engine.NumberFormatStyle
-import com.rachitsharma.calculator.ui.theme.AccentPresets
-import com.rachitsharma.calculator.ui.theme.AppFonts
-import com.rachitsharma.calculator.ui.theme.LocalCalcColors
-import com.rachitsharma.calculator.ui.theme.contrastOn
-import com.rachitsharma.calculator.ui.theme.parseHexColor
+import com.rachitsharma.calqora.R
+import com.rachitsharma.calqora.data.AppSettings
+import com.rachitsharma.calqora.data.ThemeMode
+import com.rachitsharma.calqora.engine.AngleUnit
+import com.rachitsharma.calqora.engine.NumberFormatStyle
+import com.rachitsharma.calqora.ui.theme.AccentPresets
+import com.rachitsharma.calqora.ui.theme.AppFonts
+import com.rachitsharma.calqora.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.ui.theme.contrastOn
+import com.rachitsharma.calqora.ui.theme.parseHexColor
 
 @Composable
 fun SettingsScreen(

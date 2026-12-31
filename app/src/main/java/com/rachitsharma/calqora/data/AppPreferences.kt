@@ -1,8 +1,8 @@
-package com.rachitsharma.calculator.data
+package com.rachitsharma.calqora.data
 
 import android.content.Context
-import com.rachitsharma.calculator.engine.AngleUnit
-import com.rachitsharma.calculator.engine.NumberFormatStyle
+import com.rachitsharma.calqora.engine.AngleUnit
+import com.rachitsharma.calqora.engine.NumberFormatStyle
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -33,8 +33,8 @@ data class AppSettings(
 ) {
     companion object {
         const val DEFAULT_ACCENT_HEX = "#E52521"
-        const val GITHUB_REPO_URL = "https://github.com/rachitsharma029/Calculator"
-        const val GITHUB_RELEASES_URL = "https://github.com/rachitsharma029/Calculator/releases"
+        const val GITHUB_REPO_URL = "https://github.com/rachitsharma029/Calqora"
+        const val GITHUB_RELEASES_URL = "https://github.com/rachitsharma029/Calqora/releases"
         const val GITHUB_PROFILE_URL = "https://github.com/rachitsharma029"
         const val GITHUB_USERNAME = "rachitsharma029"
         const val DEVELOPER_NAME = "Rachit Sharma"
@@ -44,7 +44,7 @@ data class AppSettings(
 }
 
 class AppPreferences(context: Context) {
-    private val prefs = context.getSharedPreferences("calculator_prefs", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("calqora_prefs", Context.MODE_PRIVATE)
 
     fun loadSettings(): AppSettings {
         val themeName = prefs.getString(KEY_THEME, ThemeMode.AMOLED.name) ?: ThemeMode.AMOLED.name

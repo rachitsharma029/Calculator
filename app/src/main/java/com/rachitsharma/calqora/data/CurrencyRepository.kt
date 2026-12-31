@@ -1,7 +1,7 @@
-package com.rachitsharma.calculator.data
+package com.rachitsharma.calqora.data
 
 import android.content.Context
-import com.rachitsharma.calculator.engine.UnitConverter
+import com.rachitsharma.calqora.engine.UnitConverter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject

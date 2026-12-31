@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator.ui.screens
+package com.rachitsharma.calqora.ui.screens
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -79,15 +79,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rachitsharma.calculator.data.CurrencyRatesState
-import com.rachitsharma.calculator.engine.ConverterCategory
-import com.rachitsharma.calculator.engine.EvalResult
-import com.rachitsharma.calculator.engine.MathEngine
-import com.rachitsharma.calculator.engine.NumberFormatStyle
-import com.rachitsharma.calculator.engine.UnitConverter
-import com.rachitsharma.calculator.engine.UnitDef
-import com.rachitsharma.calculator.ui.components.CalcKey
-import com.rachitsharma.calculator.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.data.CurrencyRatesState
+import com.rachitsharma.calqora.engine.ConverterCategory
+import com.rachitsharma.calqora.engine.EvalResult
+import com.rachitsharma.calqora.engine.MathEngine
+import com.rachitsharma.calqora.engine.NumberFormatStyle
+import com.rachitsharma.calqora.engine.UnitConverter
+import com.rachitsharma.calqora.engine.UnitDef
+import com.rachitsharma.calqora.ui.components.CalcKey
+import com.rachitsharma.calqora.ui.theme.LocalCalcColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

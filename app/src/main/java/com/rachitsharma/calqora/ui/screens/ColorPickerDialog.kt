@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator.ui.screens
+package com.rachitsharma.calqora.ui.screens
 
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.Canvas
@@ -41,11 +41,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.rachitsharma.calculator.data.AppSettings
-import com.rachitsharma.calculator.ui.theme.LocalCalcColors
-import com.rachitsharma.calculator.ui.theme.colorToHex
-import com.rachitsharma.calculator.ui.theme.contrastOn
-import com.rachitsharma.calculator.ui.theme.parseHexColor
+import com.rachitsharma.calqora.data.AppSettings
+import com.rachitsharma.calqora.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.ui.theme.colorToHex
+import com.rachitsharma.calqora.ui.theme.contrastOn
+import com.rachitsharma.calqora.ui.theme.parseHexColor
 
 @Composable
 fun HexColorPickerDialog(

@@ -1,4 +1,4 @@
-package com.rachitsharma.calculator.ui.screens
+package com.rachitsharma.calqora.ui.screens
 
 import android.content.Intent
 import android.net.Uri
@@ -61,13 +61,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rachitsharma.calculator.BuildConfig
-import com.rachitsharma.calculator.R
-import com.rachitsharma.calculator.data.AppSettings
-import com.rachitsharma.calculator.data.AppUpdater
-import com.rachitsharma.calculator.data.ReleaseInfo
-import com.rachitsharma.calculator.data.UpdateCheckResult
-import com.rachitsharma.calculator.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.BuildConfig
+import com.rachitsharma.calqora.R
+import com.rachitsharma.calqora.data.AppSettings
+import com.rachitsharma.calqora.data.AppUpdater
+import com.rachitsharma.calqora.data.ReleaseInfo
+import com.rachitsharma.calqora.data.UpdateCheckResult
+import com.rachitsharma.calqora.ui.theme.LocalCalcColors
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -185,7 +185,7 @@ fun AboutScreen(
             ) {
                 Image(
                     painter = painterResource(R.drawable.app_icon_preview),
-                    contentDescription = "Calculator",
+                    contentDescription = "Calqora",
                     modifier = Modifier
                         .size(84.dp)
                         .clip(RoundedCornerShape(22.dp))
@@ -193,7 +193,7 @@ fun AboutScreen(
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    text = "Calculator",
+                    text = "Calqora",
                     color = colors.textPrimary,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold
@@ -527,7 +527,7 @@ fun AboutScreen(
                 AboutLinkRow(
                     icon = Icons.Rounded.Code,
                     title = "GitHub Repository",
-                    subtitle = "github.com/${AppSettings.GITHUB_USERNAME}/Calculator",
+                    subtitle = "github.com/${AppSettings.GITHUB_USERNAME}/Calqora",
                     onClick = { openUrl(AppSettings.GITHUB_REPO_URL) }
                 )
                 HorizontalDivider(color = colors.divider, thickness = 0.75.dp, modifier = Modifier.padding(horizontal = 16.dp))
