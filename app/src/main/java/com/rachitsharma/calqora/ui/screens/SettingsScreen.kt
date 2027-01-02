@@ -1,5 +1,6 @@
 package com.rachitsharma.calqora.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -58,18 +61,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rachitsharma.calqora.R
 import com.rachitsharma.calqora.data.AppSettings
+import com.rachitsharma.calqora.data.AppStyle
 import com.rachitsharma.calqora.data.ThemeMode
 import com.rachitsharma.calqora.engine.AngleUnit
 import com.rachitsharma.calqora.engine.NumberFormatStyle
 import com.rachitsharma.calqora.ui.theme.AccentPresets
 import com.rachitsharma.calqora.ui.theme.AppFonts
 import com.rachitsharma.calqora.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.ui.theme.buildCalcColors
 import com.rachitsharma.calqora.ui.theme.contrastOn
 import com.rachitsharma.calqora.ui.theme.parseHexColor
+import com.rachitsharma.calqora.ui.theme.themedSurface
 
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
+    maxRefreshRateHz: Int = 120,
+    activeRefreshRateHz: Int = 120,
     onUpdateSettings: (AppSettings) -> Unit,
     onOpenAbout: () -> Unit,
     onBack: () -> Unit,
@@ -81,11 +89,7 @@ fun SettingsScreen(
 
     val currentFont = remember(settings.fontId) { AppFonts.byId(settings.fontId) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.background)
-    ) {
+    Column(modifier = modifier.fillMaxSize()) {
         // Header
         Row(
             modifier = Modifier
@@ -96,9 +100,10 @@ fun SettingsScreen(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(CircleShape)
-                    .background(colors.surface)
-                    .border(0.75.dp, colors.surfaceBorder, CircleShape)
+                    .themedSurface(
+                        colors = colors,
+                        shape = if (colors.isCyber || colors.isRetro) RoundedCornerShape(14.dp) else CircleShape
+                    )
                     .clickable { onBack() },
                 contentAlignment = Alignment.Center
             ) {
@@ -126,22 +131,66 @@ fun SettingsScreen(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // === APPEARANCE ===
-            SettingsSectionHeader("APPEARANCE")
+            // === THEME STYLE GALLERY (8 distinct design styles) ===
+            SettingsSectionHeader("THEME STYLE")
 
             SettingsCard {
                 Text(
-                    text = "Theme",
+                    text = "Design Style",
                     color = colors.textPrimary,
                     fontSize = 15.5.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Default Red & Black theme",
+                    text = "Active: ${settings.appStyle.label} • Mix with any color mode or hex accent",
                     color = colors.textSecondary,
                     fontSize = 12.5.sp,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
+                    modifier = Modifier.padding(top = 2.dp, bottom = 14.dp)
                 )
+
+                val pairs = remember { AppStyle.entries.chunked(2) }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pairs.forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            row.forEach { style ->
+                                ThemeStylePreviewCard(
+                                    style = style,
+                                    isLight = colors.isLight,
+                                    isAmoled = colors.isAmoled,
+                                    selected = settings.appStyle == style,
+                                    accentBorder = colors.accent,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onUpdateSettings(
+                                            settings.copy(
+                                                appStyle = style,
+                                                accentHex = style.defaultAccentHex,
+                                                fontId = style.defaultFontId
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+
+            // === APPEARANCE ===
+            SettingsSectionHeader("APPEARANCE")
+
+            SettingsCard {
+                Text(
+                    text = "Color Mode",
+                    color = colors.textPrimary,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(10.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -329,6 +378,24 @@ fun SettingsScreen(
 
             SettingsCard {
                 SettingsSwitchRow(
+                    title = "120Hz Smooth Display",
+                    subtitle = if (settings.highRefreshRate) {
+                        "Active: ${activeRefreshRateHz} Hz (Device max: ${maxRefreshRateHz} Hz)"
+                    } else {
+                        "Standard system refresh rate"
+                    },
+                    checked = settings.highRefreshRate,
+                    onCheckedChange = { onUpdateSettings(settings.copy(highRefreshRate = it)) }
+                )
+                HorizontalDivider(color = colors.divider, thickness = 0.75.dp, modifier = Modifier.padding(vertical = 10.dp))
+                SettingsSwitchRow(
+                    title = "Fluid Animations",
+                    subtitle = "Spring keys, tab slides & theme morph",
+                    checked = settings.animationsEnabled,
+                    onCheckedChange = { onUpdateSettings(settings.copy(animationsEnabled = it)) }
+                )
+                HorizontalDivider(color = colors.divider, thickness = 0.75.dp, modifier = Modifier.padding(vertical = 10.dp))
+                SettingsSwitchRow(
                     title = "Haptic Feedback",
                     subtitle = "Tactile vibration on key taps",
                     checked = settings.hapticsEnabled,
@@ -400,9 +467,7 @@ fun SettingsScreen(
                 Slider(
                     value = settings.decimalPrecision.toFloat(),
                     onValueChange = {
-                        val v = it.toInt()
-                        val mapped = if (v == 1) 2 else v
-                        onUpdateSettings(settings.copy(decimalPrecision = mapped))
+                        onUpdateSettings(settings.copy(decimalPrecision = it.toInt().coerceIn(0, 10)))
                     },
                     valueRange = 0f..10f,
                     steps = 9,
@@ -515,6 +580,206 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun ThemeStylePreviewCard(
+    style: AppStyle,
+    isLight: Boolean,
+    isAmoled: Boolean,
+    selected: Boolean,
+    accentBorder: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val previewAccent = remember(style) { parseHexColor(style.defaultAccentHex) ?: Color(0xFFE52521) }
+    val previewPalette = remember(style, isLight, isAmoled, previewAccent) {
+        buildCalcColors(isLight = isLight, isAmoled = isAmoled, style = style, accent = previewAccent)
+    }
+
+    val cardFill = when {
+        selected -> accentBorder.copy(alpha = 0.14f)
+        previewPalette.isGlass -> if (isLight) Color(0xCCFFFFFF) else Color(0xFF141826)
+        else -> previewPalette.surface
+    }
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(cardFill)
+            .border(
+                width = if (selected) 2.dp else 0.75.dp,
+                color = if (selected) accentBorder else previewPalette.surfaceBorder,
+                shape = RoundedCornerShape(18.dp)
+            )
+            .clickable { onClick() }
+            .padding(10.dp)
+    ) {
+        // Mini live theme preview tile
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(62.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(previewPalette.background)
+                .border(0.75.dp, previewPalette.surfaceBorder, RoundedCornerShape(12.dp))
+        ) {
+            if (previewPalette.isGlass) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawCircle(
+                        brush = Brush.radialGradient(listOf(Color(0x802B4DFF), Color.Transparent), Offset(size.width * 0.2f, size.height * 0.25f), size.width * 0.7f),
+                        radius = size.width * 0.7f,
+                        center = Offset(size.width * 0.2f, size.height * 0.25f)
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(listOf(previewAccent.copy(alpha = 0.65f), Color.Transparent), Offset(size.width * 0.85f, size.height * 0.75f), size.width * 0.6f),
+                        radius = size.width * 0.6f,
+                        center = Offset(size.width * 0.85f, size.height * 0.75f)
+                    )
+                }
+            } else if (previewPalette.isNothing) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val dotC = if (isLight) Color(0x28000000) else Color(0x28FFFFFF)
+                    val s = 10.dp.toPx()
+                    var y = s / 2f
+                    while (y < size.height) {
+                        var x = s / 2f
+                        while (x < size.width) {
+                            drawCircle(dotC, 1.dp.toPx(), Offset(x, y))
+                            x += s
+                        }
+                        y += s
+                    }
+                }
+            } else if (previewPalette.isCyber) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val lc = previewAccent.copy(alpha = 0.20f)
+                    val s = 14.dp.toPx()
+                    var x = 0f
+                    while (x <= size.width) {
+                        drawLine(lc, Offset(x, 0f), Offset(x, size.height), 0.75.dp.toPx())
+                        x += s
+                    }
+                    var y = 0f
+                    while (y <= size.height) {
+                        drawLine(lc, Offset(0f, y), Offset(size.width, y), 0.75.dp.toPx())
+                        y += s
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Mini LCD/display bar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(
+                            if (previewPalette.isRetro) previewPalette.displayCardBg
+                            else Color.Transparent
+                        )
+                        .then(
+                            if (previewPalette.isRetro) Modifier.border(0.75.dp, previewPalette.displayCardBorder, RoundedCornerShape(4.dp))
+                            else Modifier
+                        ),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Text(
+                        text = "42",
+                        color = previewPalette.textPrimary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = AppFonts.byId(style.defaultFontId).family,
+                        modifier = Modifier.padding(end = 3.dp)
+                    )
+                }
+
+                // 4 mini preview keys matching the theme's exact shape & colors
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
+                ) {
+                    val miniShape = previewPalette.keyShape(isOperator = false, isEquals = false)
+                    val opShape = previewPalette.keyShape(isOperator = true, isEquals = false)
+                    val eqShape = previewPalette.keyShape(isOperator = false, isEquals = true)
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(miniShape)
+                            .background(previewPalette.keyFunc)
+                            .border(0.75.dp, if (previewPalette.isGlass) Color.White.copy(alpha = 0.6f) else previewPalette.keyFuncBorder, miniShape)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(miniShape)
+                            .background(previewPalette.keyDigit)
+                            .border(0.75.dp, if (previewPalette.isGlass) Color.White.copy(alpha = 0.6f) else previewPalette.keyDigitBorder, miniShape)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(opShape)
+                            .background(previewPalette.keyOperator)
+                            .border(0.75.dp, if (previewPalette.isGlass) Color.White.copy(alpha = 0.55f) else previewPalette.keyOperatorBorder, opShape)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(eqShape)
+                            .background(previewPalette.keyEq)
+                            .border(0.75.dp, if (previewPalette.isGlass) Color.White.copy(alpha = 0.6f) else Color.Transparent, eqShape)
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = style.label,
+                    color = if (selected) accentBorder else LocalCalcColors.current.textPrimary,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = style.tag,
+                    color = LocalCalcColors.current.textSecondary,
+                    fontSize = 10.5.sp,
+                    maxLines = 1
+                )
+            }
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(accentBorder),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.Check,
+                        contentDescription = "Selected",
+                        tint = contrastOn(accentBorder),
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SettingsSectionHeader(title: String) {
     val colors = LocalCalcColors.current
     Text(
@@ -536,9 +801,7 @@ private fun SettingsCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.surface)
-            .border(0.75.dp, colors.surfaceBorder, RoundedCornerShape(24.dp))
+            .themedSurface(colors = colors, shape = RoundedCornerShape(colors.cardRadiusDp.dp))
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(16.dp),
         content = content
@@ -591,7 +854,7 @@ private fun FontPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = if (colors.isAmoled) Color(0xFF070709) else colors.surface,
+        containerColor = colors.menuBg,
         contentColor = colors.textPrimary,
         tonalElevation = 0.dp
     ) {
@@ -603,7 +866,7 @@ private fun FontPickerSheet(
         ) {
             Text("Choose Font", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
             Text(
-                "All 11 fonts work 100% offline",
+                "All 18 fonts work 100% offline",
                 color = colors.textSecondary,
                 fontSize = 12.5.sp,
                 modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)

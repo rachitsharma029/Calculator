@@ -88,6 +88,7 @@ import com.rachitsharma.calqora.engine.UnitConverter
 import com.rachitsharma.calqora.engine.UnitDef
 import com.rachitsharma.calqora.ui.components.CalcKey
 import com.rachitsharma.calqora.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.ui.theme.themedSurface
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -215,9 +216,7 @@ private fun ConverterGroupCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(colors.surface)
-            .border(0.75.dp, colors.surfaceBorder, RoundedCornerShape(22.dp))
+            .themedSurface(colors = colors, shape = RoundedCornerShape(colors.cardRadiusDp.dp))
     ) {
         items.forEachIndexed { idx, cat ->
             val (icon, tint) = categoryIcon(cat)
@@ -488,18 +487,34 @@ private fun StandardUnitConverterView(
                             CalcKey(
                                 label = key,
                                 backgroundColor = when {
-                                    isEq -> colors.accent
+                                    isEq -> colors.keyEq
                                     isFunc -> colors.keyFunc
                                     isOp -> colors.keyOperator
                                     else -> colors.keyDigit
                                 },
                                 pressedColor = when {
-                                    isEq -> colors.accentPressed
+                                    isEq -> colors.keyEqPressed
                                     isFunc -> colors.keyFuncPressed
                                     isOp -> colors.keyOperatorPressed
                                     else -> colors.keyDigitPressed
                                 },
-                                contentColor = if (isEq) colors.onAccent else colors.textPrimary,
+                                contentColor = when {
+                                    isEq -> colors.keyEqText
+                                    isFunc -> colors.keyFuncText
+                                    isOp -> colors.keyOperatorText
+                                    else -> colors.textPrimary
+                                },
+                                shape = colors.keyShape(isOperator = isOp, isEquals = isEq),
+                                borderColor = when {
+                                    isEq -> if (colors.isCyber) colors.accent else if (colors.isGlass) Color.White.copy(alpha = 0.45f) else Color.Transparent
+                                    isFunc -> colors.keyFuncBorder
+                                    isOp -> colors.keyOperatorBorder
+                                    else -> colors.keyDigitBorder
+                                },
+                                isGlass = colors.isGlass,
+                                isLight = colors.isLight,
+                                isRetro = colors.isRetro,
+                                isCyberGlow = colors.isCyber && (isOp || isEq || isFunc),
                                 fontSize = when {
                                     key == "AC" -> 19.sp
                                     isOp || isEq -> 28.sp
@@ -575,15 +590,15 @@ private fun UnitValueCard(
     onCopy: () -> Unit
 ) {
     val colors = LocalCalcColors.current
+    val cardShape = RoundedCornerShape(colors.cardRadiusDp.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(colors.surface)
-            .border(
-                width = if (isInput) 1.dp else 0.75.dp,
-                color = if (isInput) colors.accent else colors.surfaceBorder,
-                shape = RoundedCornerShape(20.dp)
+            .themedSurface(colors = colors, shape = cardShape)
+            .then(
+                if (isInput && !colors.isGlass) {
+                    Modifier.border(width = 1.dp, color = colors.accent, shape = cardShape)
+                } else Modifier
             )
             .clickable { onCopy() }
             .padding(horizontal = 16.dp, vertical = 14.dp)
@@ -677,7 +692,7 @@ private fun UnitPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = if (colors.isAmoled) Color(0xFF070709) else colors.surface,
+        containerColor = colors.menuBg,
         contentColor = colors.textPrimary,
         tonalElevation = 0.dp
     ) {
@@ -902,18 +917,34 @@ private fun NumberSystemConverterView(
                             CalcKey(
                                 label = if (key == "CP") "Copy" else key,
                                 backgroundColor = when {
-                                    key == "CP" -> colors.accent
+                                    key == "CP" -> colors.keyEq
                                     isAction -> colors.keyFunc
                                     isHex -> colors.keyOperator
                                     else -> colors.keyDigit
                                 },
                                 pressedColor = when {
-                                    key == "CP" -> colors.accentPressed
+                                    key == "CP" -> colors.keyEqPressed
                                     isAction -> colors.keyFuncPressed
                                     isHex -> colors.keyOperatorPressed
                                     else -> colors.keyDigitPressed
                                 },
-                                contentColor = if (key == "CP") colors.onAccent else colors.textPrimary,
+                                contentColor = when {
+                                    key == "CP" -> colors.keyEqText
+                                    isAction -> colors.keyFuncText
+                                    isHex -> colors.keyOperatorText
+                                    else -> colors.textPrimary
+                                },
+                                shape = colors.keyShape(isOperator = isHex, isEquals = key == "CP"),
+                                borderColor = when {
+                                    key == "CP" -> if (colors.isCyber) colors.accent else if (colors.isGlass) Color.White.copy(alpha = 0.45f) else Color.Transparent
+                                    isAction -> colors.keyFuncBorder
+                                    isHex -> colors.keyOperatorBorder
+                                    else -> colors.keyDigitBorder
+                                },
+                                isGlass = colors.isGlass,
+                                isLight = colors.isLight,
+                                isRetro = colors.isRetro,
+                                isCyberGlow = colors.isCyber && (isHex || key == "CP"),
                                 fontSize = if (key == "CP" || key == "AC") 17.sp else 21.sp,
                                 enabled = isDigitValid,
                                 hapticsEnabled = hapticsEnabled,

@@ -11,13 +11,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,10 +28,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,7 +56,10 @@ import com.rachitsharma.calqora.ui.screens.HistorySheet
 import com.rachitsharma.calqora.ui.screens.SettingsScreen
 import com.rachitsharma.calqora.ui.theme.CalculatorTheme
 import com.rachitsharma.calqora.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.ui.theme.ThemeBackdrop
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private enum class AppRoute {
     HOME, SETTINGS, ABOUT
@@ -63,13 +69,15 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var prefs: AppPreferences
     private lateinit var currencyRepo: CurrencyRepository
+    private var maxSupportedHz = 60
+    private var activeHz = 60
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = AppPreferences(this)
         currencyRepo = CurrencyRepository(this)
         val initialSettings = prefs.loadSettings()
-        applyOptimalRefreshRate()
+        applyRefreshRatePreference(initialSettings.highRefreshRate)
         applyKeepScreenOn(initialSettings.keepScreenOn)
 
         enableEdgeToEdge()
@@ -88,6 +96,8 @@ class MainActivity : ComponentActivity() {
             var inverseMode by remember { mutableStateOf(false) }
 
             var showHistory by remember { mutableStateOf(false) }
+            var currentActiveHz by remember { mutableIntStateOf(activeHz) }
+            var currentMaxHz by remember { mutableIntStateOf(maxSupportedHz) }
 
             var currencyState by remember { mutableStateOf(currencyRepo.loadCached()) }
             var isRefreshingRates by remember { mutableStateOf(false) }
@@ -130,7 +140,10 @@ class MainActivity : ComponentActivity() {
             fun updateSettings(next: AppSettings) {
                 settings = next
                 prefs.saveSettings(next)
+                applyRefreshRatePreference(next.highRefreshRate)
                 applyKeepScreenOn(next.keepScreenOn)
+                currentActiveHz = activeHz
+                currentMaxHz = maxSupportedHz
             }
 
             fun refreshCurrencyManually() {
@@ -272,131 +285,153 @@ class MainActivity : ComponentActivity() {
 
             CalculatorTheme(
                 themeMode = settings.themeMode,
+                appStyle = settings.appStyle,
                 accentHex = settings.accentHex,
-                fontId = settings.fontId
+                fontId = settings.fontId,
+                animationsEnabled = settings.animationsEnabled
             ) {
                 val colors = LocalCalcColors.current
+                val animOn = settings.animationsEnabled
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(colors.background)
-                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                ThemeBackdrop(
+                    colors = colors,
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    AnimatedContent(
-                        targetState = route,
-                        transitionSpec = {
-                            if (targetState != AppRoute.HOME) {
-                                (slideInHorizontally(tween(190)) { it / 3 } + fadeIn(tween(160))) togetherWith
-                                    (slideOutHorizontally(tween(170)) { -it / 4 } + fadeOut(tween(120)))
-                            } else {
-                                (slideInHorizontally(tween(190)) { -it / 4 } + fadeIn(tween(160))) togetherWith
-                                    (slideOutHorizontally(tween(170)) { it / 3 } + fadeOut(tween(120)))
-                            }
-                        },
-                        label = "routeAnim"
-                    ) { currentRoute ->
-                        when (currentRoute) {
-                            AppRoute.HOME -> {
-                                Column(modifier = Modifier.fillMaxSize()) {
-                                    TopNavBar(
-                                        activeTab = activeTab,
-                                        hapticsEnabled = settings.hapticsEnabled,
-                                        onSelectTab = {
-                                            activeTab = it
-                                            if (it != MainTab.CONVERTER) selectedConverter = null
-                                        },
-                                        onHistoryClick = { showHistory = true },
-                                        onSettingsClick = { route = AppRoute.SETTINGS },
-                                        onAboutClick = { route = AppRoute.ABOUT }
-                                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(WindowInsets.safeDrawing)
+                    ) {
+                        AnimatedContent(
+                            targetState = route,
+                            transitionSpec = {
+                                if (!animOn) {
+                                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                                } else if (targetState != AppRoute.HOME) {
+                                    (slideInHorizontally(spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium)) { it / 2 } +
+                                        fadeIn(tween(180)) + scaleIn(initialScale = 0.96f, animationSpec = tween(180))) togetherWith
+                                        (slideOutHorizontally(tween(170)) { -it / 4 } + fadeOut(tween(130)))
+                                } else {
+                                    (slideInHorizontally(tween(190)) { -it / 4 } + fadeIn(tween(160))) togetherWith
+                                        (slideOutHorizontally(tween(170)) { it / 2 } + fadeOut(tween(130)) + scaleOut(targetScale = 0.96f))
+                                }
+                            },
+                            label = "routeAnim"
+                        ) { currentRoute ->
+                            when (currentRoute) {
+                                AppRoute.HOME -> {
+                                    Column(modifier = Modifier.fillMaxSize()) {
+                                        TopNavBar(
+                                            activeTab = activeTab,
+                                            hapticsEnabled = settings.hapticsEnabled,
+                                            onSelectTab = {
+                                                activeTab = it
+                                                if (it != MainTab.CONVERTER) selectedConverter = null
+                                            },
+                                            onHistoryClick = { showHistory = true },
+                                            onSettingsClick = { route = AppRoute.SETTINGS },
+                                            onAboutClick = { route = AppRoute.ABOUT }
+                                        )
 
-                                    AnimatedContent(
-                                        targetState = activeTab,
-                                        transitionSpec = {
-                                            fadeIn(tween(130)) togetherWith fadeOut(tween(90))
-                                        },
-                                        label = "tabAnim",
-                                        modifier = Modifier.weight(1f)
-                                    ) { tab ->
-                                        when (tab) {
-                                            MainTab.BASIC, MainTab.SCIENTIFIC -> {
-                                                CalculatorScreen(
-                                                    expression = expression,
-                                                    previewText = previewText,
-                                                    isError = isErrorState,
-                                                    justEvaluated = justEvaluated,
-                                                    isScientific = tab == MainTab.SCIENTIFIC,
-                                                    angleUnit = angleUnit,
-                                                    inverseMode = inverseMode,
-                                                    formatStyle = settings.numberFormat,
-                                                    hapticsEnabled = settings.hapticsEnabled,
-                                                    onAppend = ::appendToken,
-                                                    onOperator = ::appendOperator,
-                                                    onClear = {
-                                                        expression = ""
-                                                        errorMsg = null
-                                                        justEvaluated = false
-                                                    },
-                                                    onBackspace = ::handleBackspace,
-                                                    onEquals = ::handleEquals,
-                                                    onSelectAngle = { angleUnit = it },
-                                                    onToggleInverse = { inverseMode = !inverseMode },
-                                                    onOpenHistory = { showHistory = true }
-                                                )
-                                            }
-                                            MainTab.CONVERTER -> {
-                                                ConverterTabScreen(
-                                                    selectedCategory = selectedConverter,
-                                                    currencyState = currencyState,
-                                                    isRefreshingRates = isRefreshingRates,
-                                                    formatStyle = settings.numberFormat,
-                                                    decimalPrecision = settings.decimalPrecision,
-                                                    hapticsEnabled = settings.hapticsEnabled,
-                                                    onSelectCategory = { selectedConverter = it },
-                                                    onRefreshCurrency = ::refreshCurrencyManually
-                                                )
+                                        AnimatedContent(
+                                            targetState = activeTab,
+                                            transitionSpec = {
+                                                if (!animOn) {
+                                                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                                                } else {
+                                                    val forward = targetState.ordinal >= initialState.ordinal
+                                                    val inOffset = if (forward) { w: Int -> w / 3 } else { w: Int -> -w / 3 }
+                                                    val outOffset = if (forward) { w: Int -> -w / 4 } else { w: Int -> w / 4 }
+                                                    (slideInHorizontally(spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow), inOffset) +
+                                                        fadeIn(tween(170)) +
+                                                        scaleIn(initialScale = 0.97f, animationSpec = tween(170))) togetherWith
+                                                        (slideOutHorizontally(tween(140), outOffset) + fadeOut(tween(110)))
+                                                }
+                                            },
+                                            label = "tabAnim",
+                                            modifier = Modifier.weight(1f)
+                                        ) { tab ->
+                                            when (tab) {
+                                                MainTab.BASIC, MainTab.SCIENTIFIC -> {
+                                                    CalculatorScreen(
+                                                        expression = expression,
+                                                        previewText = previewText,
+                                                        isError = isErrorState,
+                                                        justEvaluated = justEvaluated,
+                                                        isScientific = tab == MainTab.SCIENTIFIC,
+                                                        angleUnit = angleUnit,
+                                                        inverseMode = inverseMode,
+                                                        formatStyle = settings.numberFormat,
+                                                        hapticsEnabled = settings.hapticsEnabled,
+                                                        onAppend = ::appendToken,
+                                                        onOperator = ::appendOperator,
+                                                        onClear = {
+                                                            expression = ""
+                                                            errorMsg = null
+                                                            justEvaluated = false
+                                                        },
+                                                        onBackspace = ::handleBackspace,
+                                                        onEquals = ::handleEquals,
+                                                        onSelectAngle = { angleUnit = it },
+                                                        onToggleInverse = { inverseMode = !inverseMode },
+                                                        onOpenHistory = { showHistory = true }
+                                                    )
+                                                }
+                                                MainTab.CONVERTER -> {
+                                                    ConverterTabScreen(
+                                                        selectedCategory = selectedConverter,
+                                                        currencyState = currencyState,
+                                                        isRefreshingRates = isRefreshingRates,
+                                                        formatStyle = settings.numberFormat,
+                                                        decimalPrecision = settings.decimalPrecision,
+                                                        hapticsEnabled = settings.hapticsEnabled,
+                                                        onSelectCategory = { selectedConverter = it },
+                                                        onRefreshCurrency = ::refreshCurrencyManually
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
-                            }
-                            AppRoute.SETTINGS -> {
-                                SettingsScreen(
-                                    settings = settings,
-                                    onUpdateSettings = ::updateSettings,
-                                    onOpenAbout = { route = AppRoute.ABOUT },
-                                    onBack = { route = AppRoute.HOME }
-                                )
-                            }
-                            AppRoute.ABOUT -> {
-                                AboutScreen(
-                                    onBack = { route = AppRoute.HOME }
-                                )
+                                AppRoute.SETTINGS -> {
+                                    SettingsScreen(
+                                        settings = settings,
+                                        maxRefreshRateHz = currentMaxHz,
+                                        activeRefreshRateHz = currentActiveHz,
+                                        onUpdateSettings = ::updateSettings,
+                                        onOpenAbout = { route = AppRoute.ABOUT },
+                                        onBack = { route = AppRoute.HOME }
+                                    )
+                                }
+                                AppRoute.ABOUT -> {
+                                    AboutScreen(
+                                        onBack = { route = AppRoute.HOME }
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    if (showHistory) {
-                        HistorySheet(
-                            history = history,
-                            onSelectResult = { entry ->
-                                val cleanRes = entry.result.replace(",", "").replace("−", "-")
-                                expression = cleanRes
-                                justEvaluated = false
-                                errorMsg = null
-                                if (activeTab == MainTab.CONVERTER) activeTab = MainTab.BASIC
-                            },
-                            onDeleteItem = { id ->
-                                history = history.filterNot { it.id == id }
-                                prefs.saveHistory(history)
-                            },
-                            onClearAll = {
-                                history = emptyList()
-                                prefs.saveHistory(history)
-                            },
-                            onDismiss = { showHistory = false }
-                        )
+                        if (showHistory) {
+                            HistorySheet(
+                                history = history,
+                                onSelectResult = { entry ->
+                                    val cleanRes = entry.result.replace(",", "").replace("−", "-")
+                                    expression = cleanRes
+                                    justEvaluated = false
+                                    errorMsg = null
+                                    if (activeTab == MainTab.CONVERTER) activeTab = MainTab.BASIC
+                                },
+                                onDeleteItem = { id ->
+                                    history = history.filterNot { it.id == id }
+                                    prefs.saveHistory(history)
+                                },
+                                onClearAll = {
+                                    history = emptyList()
+                                    prefs.saveHistory(history)
+                                },
+                                onDismiss = { showHistory = false }
+                            )
+                        }
                     }
                 }
             }
@@ -405,32 +440,58 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        applyOptimalRefreshRate()
+        if (::prefs.isInitialized) {
+            applyRefreshRatePreference(prefs.loadSettings().highRefreshRate)
+        }
     }
 
-    /** Silently prefers the highest supported display refresh rate at native resolution */
-    private fun applyOptimalRefreshRate() {
-        val currentDisplay: Display? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            display
-        } else {
-            @Suppress("DEPRECATION")
-            windowManager.defaultDisplay
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ::prefs.isInitialized) {
+            applyRefreshRatePreference(prefs.loadSettings().highRefreshRate)
         }
-        val modes = currentDisplay?.supportedModes ?: return
-        val activeMode = currentDisplay.mode
-        val maxMode = modes
-            .filter {
+    }
+
+    /** Actively locks highest supported display refresh rate (90/120/144Hz) at native resolution */
+    private fun applyRefreshRatePreference(enableHighHz: Boolean) {
+        try {
+            val currentDisplay: Display? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            }
+            val modes = currentDisplay?.supportedModes ?: return
+            val activeMode = currentDisplay.mode
+            val sameResModes = modes.filter {
                 it.physicalWidth == activeMode.physicalWidth &&
                     it.physicalHeight == activeMode.physicalHeight
-            }
-            .maxByOrNull { it.refreshRate }
-            ?: modes.maxByOrNull { it.refreshRate }
-            ?: return
+            }.ifEmpty { modes.toList() }
 
-        val attrs = window.attributes
-        attrs.preferredDisplayModeId = maxMode.modeId
-        attrs.preferredRefreshRate = maxMode.refreshRate
-        window.attributes = attrs
+            val maxMode = sameResModes.maxByOrNull { it.refreshRate } ?: return
+            maxSupportedHz = maxMode.refreshRate.roundToInt()
+
+            val attrs = window.attributes
+            val targetModeId: Int
+            val targetRefresh: Float
+            if (enableHighHz) {
+                targetModeId = maxMode.modeId
+                targetRefresh = maxMode.refreshRate
+                activeHz = maxSupportedHz
+            } else {
+                val stdMode = sameResModes.minByOrNull { abs(it.refreshRate - 60f) }
+                targetModeId = stdMode?.modeId ?: 0
+                targetRefresh = 0f
+                activeHz = stdMode?.refreshRate?.roundToInt() ?: 60
+            }
+            if (attrs.preferredDisplayModeId != targetModeId || attrs.preferredRefreshRate != targetRefresh) {
+                attrs.preferredDisplayModeId = targetModeId
+                attrs.preferredRefreshRate = targetRefresh
+                window.attributes = attrs
+            }
+        } catch (_: Exception) {
+            // Leave system refresh rate untouched on unsupported OEM configurations
+        }
     }
 
     private fun applyKeepScreenOn(keepOn: Boolean) {

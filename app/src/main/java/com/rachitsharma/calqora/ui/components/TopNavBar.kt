@@ -8,7 +8,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rachitsharma.calqora.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.ui.theme.themedSurface
 
 enum class MainTab(val title: String) {
     BASIC("Basic"),
@@ -72,7 +72,9 @@ fun TopNavBar(
     val view = LocalView.current
     var menuExpanded by remember { mutableStateOf(false) }
 
-    val menuBg = if (colors.isAmoled) Color(0xFF070709) else colors.surface
+    val pillOuterShape = RoundedCornerShape(if (colors.isCyber || colors.isRetro) 16.dp else 22.dp)
+    val pillInnerShape = RoundedCornerShape(if (colors.isCyber || colors.isRetro) 12.dp else 19.dp)
+    val btnShape = if (colors.isCyber || colors.isRetro) RoundedCornerShape(14.dp) else CircleShape
 
     Row(
         modifier = modifier
@@ -81,13 +83,11 @@ fun TopNavBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        // Left circular button — Quick History access (balanced symmetry, no floating window)
+        // Left History button
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .clip(CircleShape)
-                .background(colors.pillTrack, CircleShape)
-                .border(0.75.dp, colors.surfaceBorder, CircleShape)
+                .themedSurface(colors = colors, shape = btnShape, fill = colors.pillTrack)
                 .clickable {
                     if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     onHistoryClick()
@@ -108,12 +108,10 @@ fun TopNavBar(
                 .weight(1f)
                 .padding(horizontal = 10.dp)
                 .height(44.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(colors.pillTrack, RoundedCornerShape(22.dp))
-                .border(0.75.dp, colors.surfaceBorder, RoundedCornerShape(22.dp))
+                .themedSurface(colors = colors, shape = pillOuterShape, fill = colors.pillTrack)
                 .padding(3.dp)
         ) {
-            val weights = listOf(0.86f, 1.09f, 1.05f)
+            val weights = listOf(0.92f, 1.12f, 1.14f)
             val totalWeight = weights.sum()
             val tabWidths = weights.map { maxWidth * (it / totalWeight) }
             val idx = activeTab.ordinal
@@ -142,8 +140,8 @@ fun TopNavBar(
                     .offset(x = animatedOffset)
                     .width(animatedWidth)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(19.dp))
-                    .background(colors.pillActive, RoundedCornerShape(19.dp))
+                    .clip(pillInnerShape)
+                    .background(colors.pillActive, pillInnerShape)
             )
 
             Row(
@@ -153,8 +151,13 @@ fun TopNavBar(
             ) {
                 MainTab.entries.forEachIndexed { i, tab ->
                     val selected = tab == activeTab
+                    val selectedTextColor = when {
+                        colors.isNothing && colors.isLight -> Color.White
+                        colors.isCyber -> colors.accent
+                        else -> colors.textPrimary
+                    }
                     val textColor by animateColorAsState(
-                        targetValue = if (selected) colors.textPrimary else colors.textSecondary,
+                        targetValue = if (selected) selectedTextColor else colors.textSecondary,
                         animationSpec = tween(120),
                         label = "tabText"
                     )
@@ -162,7 +165,7 @@ fun TopNavBar(
                         modifier = Modifier
                             .width(tabWidths[i])
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(19.dp))
+                            .clip(pillInnerShape)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
@@ -174,35 +177,47 @@ fun TopNavBar(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = tab.title,
-                            color = textColor,
-                            fontSize = 13.5.sp,
-                            lineHeight = 14.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                            style = LocalTextStyle.current.copy(
-                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                lineHeightStyle = LineHeightStyle(
-                                    alignment = LineHeightStyle.Alignment.Center,
-                                    trim = LineHeightStyle.Trim.Both
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            if (selected && colors.isNothing) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(end = 3.dp)
+                                        .size(4.5.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.accent)
+                                )
+                            }
+                            Text(
+                                text = tab.title,
+                                color = textColor,
+                                fontSize = 13.sp,
+                                lineHeight = 14.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Clip,
+                                style = LocalTextStyle.current.copy(
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.Both
+                                    )
                                 )
                             )
-                        )
+                        }
                     }
                 }
             }
         }
 
-        // Right circular button — Rounded AMOLED overflow menu (History, Settings, About)
+        // Right circular button — Rounded themed overflow menu
         Box {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(CircleShape)
-                    .background(colors.pillTrack, CircleShape)
-                    .border(0.75.dp, colors.surfaceBorder, CircleShape)
+                    .themedSurface(colors = colors, shape = btnShape, fill = colors.pillTrack)
                     .clickable {
                         if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                         menuExpanded = true
@@ -216,7 +231,7 @@ fun TopNavBar(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false },
                 shape = RoundedCornerShape(22.dp),
-                containerColor = menuBg,
+                containerColor = colors.menuBg,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
                 border = BorderStroke(1.dp, colors.surfaceBorder),
@@ -224,20 +239,10 @@ fun TopNavBar(
             ) {
                 DropdownMenuItem(
                     text = {
-                        Text(
-                            "History",
-                            color = colors.textPrimary,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 15.sp
-                        )
+                        Text("History", color = colors.textPrimary, fontWeight = FontWeight.Medium, fontSize = 15.sp)
                     },
                     leadingIcon = {
-                        Icon(
-                            Icons.Rounded.History,
-                            contentDescription = null,
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Icon(Icons.Rounded.History, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(20.dp))
                     },
                     onClick = {
                         menuExpanded = false
@@ -251,20 +256,10 @@ fun TopNavBar(
                 )
                 DropdownMenuItem(
                     text = {
-                        Text(
-                            "Settings",
-                            color = colors.textPrimary,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 15.sp
-                        )
+                        Text("Settings", color = colors.textPrimary, fontWeight = FontWeight.Medium, fontSize = 15.sp)
                     },
                     leadingIcon = {
-                        Icon(
-                            Icons.Rounded.Settings,
-                            contentDescription = null,
-                            tint = colors.accent,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Icon(Icons.Rounded.Settings, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
                     },
                     onClick = {
                         menuExpanded = false
@@ -273,20 +268,10 @@ fun TopNavBar(
                 )
                 DropdownMenuItem(
                     text = {
-                        Text(
-                            "About",
-                            color = colors.textPrimary,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 15.sp
-                        )
+                        Text("About", color = colors.textPrimary, fontWeight = FontWeight.Medium, fontSize = 15.sp)
                     },
                     leadingIcon = {
-                        Icon(
-                            Icons.Rounded.Info,
-                            contentDescription = null,
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Icon(Icons.Rounded.Info, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(20.dp))
                     },
                     onClick = {
                         menuExpanded = false

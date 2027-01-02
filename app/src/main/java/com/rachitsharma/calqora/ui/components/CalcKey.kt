@@ -14,6 +14,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalTextStyle
@@ -25,8 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -43,8 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Tactile calculator key with optically centered vector glyphs for operators (+, −, ×, ÷, =, ., ⌫)
- * so alignment is pixel-exact across every font family.
+ * Theme-aware tactile calculator key supporting Calqora Matte, iOS Liquid Glass,
+ * Classic iOS, Nothing OS dot-matrix, Galaxy One UI squircles, Pixel tonal pills,
+ * Cyber Neon, and Retro Casio hardware keycaps with exact optically centered vector glyphs.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -54,7 +59,12 @@ fun CalcKey(
     pressedColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    shape: Shape = CircleShape,
     borderColor: Color = Color.Transparent,
+    isGlass: Boolean = false,
+    isLight: Boolean = false,
+    isRetro: Boolean = false,
+    isCyberGlow: Boolean = false,
     fontSize: TextUnit = 26.sp,
     fontWeight: FontWeight = FontWeight.Medium,
     enabled: Boolean = true,
@@ -67,17 +77,24 @@ fun CalcKey(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
+    val animEnabled = com.rachitsharma.calqora.ui.theme.LocalAnimationsEnabled.current
+    val displayFont = com.rachitsharma.calqora.ui.theme.LocalDisplayFontFamily.current
+
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) 0.92f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessHigh
-        ),
+        targetValue = if (isPressed && enabled) 0.89f else 1f,
+        animationSpec = if (animEnabled) {
+            spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessHigh
+            )
+        } else {
+            tween(0)
+        },
         label = "keyScale"
     )
     val bg by animateColorAsState(
         targetValue = if (isPressed && enabled) pressedColor else backgroundColor,
-        animationSpec = tween(durationMillis = 70),
+        animationSpec = tween(durationMillis = if (animEnabled) 85 else 0),
         label = "keyBg"
     )
 
@@ -89,6 +106,46 @@ fun CalcKey(
         else -> 18.dp
     }
 
+    val surfaceModifier = when {
+        isGlass -> Modifier
+            .clip(shape)
+            .background(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = if (isLight) 0.55f else 0.22f),
+                        bg,
+                        Color.Black.copy(alpha = if (isLight) 0.04f else 0.14f)
+                    )
+                ),
+                shape = shape
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = if (isLight) 0.92f else 0.58f),
+                        borderColor.copy(alpha = if (isLight) 0.30f else 0.14f),
+                        Color.White.copy(alpha = if (isLight) 0.65f else 0.32f)
+                    )
+                ),
+                shape = shape
+            )
+
+        isCyberGlow -> Modifier
+            .clip(shape)
+            .background(bg, shape)
+            .border(1.25.dp, borderColor, shape)
+
+        else -> Modifier
+            .clip(shape)
+            .background(bg, shape)
+            .then(
+                if (borderColor != Color.Transparent) {
+                    Modifier.border(if (isRetro) 1.dp else 0.85.dp, borderColor, shape)
+                } else Modifier
+            )
+    }
+
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -96,13 +153,7 @@ fun CalcKey(
                 scaleY = scale
                 alpha = effectiveAlpha
             }
-            .clip(CircleShape)
-            .background(bg, CircleShape)
-            .then(
-                if (borderColor != Color.Transparent) {
-                    Modifier.border(0.75.dp, borderColor, CircleShape)
-                } else Modifier
-            )
+            .then(surfaceModifier)
             .combinedClickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
@@ -125,6 +176,32 @@ fun CalcKey(
             ),
         contentAlignment = Alignment.Center
     ) {
+        if (isGlass) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val inset = size.minDimension * 0.16f
+                drawArc(
+                    color = Color.White.copy(alpha = if (isLight) 0.44f else 0.19f),
+                    startAngle = 216f,
+                    sweepAngle = 108f,
+                    useCenter = false,
+                    topLeft = Offset(inset, size.height * 0.085f),
+                    size = Size(size.width - inset * 2f, size.height * 0.42f),
+                    style = Stroke(width = 1.25.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+        }
+        // Subtle tactile bottom bevel lip inside Retro Casio keycaps
+        if (isRetro && !isPressed) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val lipH = 3.dp.toPx()
+                drawRect(
+                    color = Color.Black.copy(alpha = if (isLight) 0.14f else 0.34f),
+                    topLeft = Offset(0f, size.height - lipH),
+                    size = Size(size.width, lipH)
+                )
+            }
+        }
+
         when {
             isBackspace -> BackspaceGlyph(color = contentColor, size = glyphSize)
             label == "+" -> PlusGlyph(color = contentColor, size = glyphSize)
@@ -140,6 +217,7 @@ fun CalcKey(
                     fontSize = fontSize,
                     lineHeight = fontSize,
                     fontWeight = fontWeight,
+                    fontFamily = displayFont,
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                     style = LocalTextStyle.current.copy(

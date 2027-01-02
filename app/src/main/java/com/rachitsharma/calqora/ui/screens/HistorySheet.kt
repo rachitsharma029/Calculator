@@ -153,6 +153,7 @@ fun HistorySheet(
                         items(entries, key = { it.id }) { item ->
                             Row(
                                 modifier = Modifier
+                                    .animateItem()
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(colors.surfaceElevated)

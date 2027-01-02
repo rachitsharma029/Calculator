@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -34,6 +35,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -73,24 +77,36 @@ fun CalculatorScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
-    val formattedExpr = MathEngine.formatExpressionWithGrouping(expression, formatStyle)
-        .ifEmpty { "" }
+    val formattedExpr = MathEngine.formatExpressionWithGrouping(expression, formatStyle).ifEmpty { "" }
 
     LaunchedEffect(formattedExpr) {
-        scrollState.animateScrollTo(scrollState.maxValue)
+        if (scrollState.maxValue > 0) {
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
     }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp)
-            .padding(bottom = 12.dp)
+            .padding(bottom = 16.dp)
     ) {
-        // Upper display area — swipe down opens History, tap copies when showing a value
+        // Display area (framed LCD screen in Retro Casio mode!)
+        val hasDisplayFrame = colors.displayCardBg != Color.Transparent
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(if (isScientific) 0.30f else 0.36f)
+                .then(
+                    if (hasDisplayFrame) {
+                        Modifier
+                            .padding(top = 6.dp, bottom = 10.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.displayCardBg, RoundedCornerShape(16.dp))
+                            .border(1.5.dp, colors.displayCardBorder, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 14.dp)
+                    } else Modifier
+                )
                 .pointerInput(Unit) {
                     var dragSum = 0f
                     detectVerticalDragGestures(
@@ -118,7 +134,6 @@ fun CalculatorScreen(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Bottom
             ) {
-                // Mode indicator chip in Scientific mode (tiny & subtle matte pill)
                 if (isScientific) {
                     Row(
                         modifier = Modifier
@@ -131,6 +146,7 @@ fun CalculatorScreen(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(colors.pillTrack)
+                                .border(0.75.dp, colors.surfaceBorder, RoundedCornerShape(6.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
@@ -159,12 +175,30 @@ fun CalculatorScreen(
                     }
                 }
 
-                // Main expression line with dynamic auto-size
                 val exprFontSize = when {
                     formattedExpr.length <= 9 -> if (isScientific) 48.sp else 58.sp
                     formattedExpr.length <= 13 -> if (isScientific) 40.sp else 46.sp
                     formattedExpr.length <= 18 -> if (isScientific) 32.sp else 36.sp
                     else -> 28.sp
+                }
+
+                val animEnabled = com.rachitsharma.calqora.ui.theme.LocalAnimationsEnabled.current
+                val displayFont = com.rachitsharma.calqora.ui.theme.LocalDisplayFontFamily.current
+
+                val exprScale = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+                LaunchedEffect(justEvaluated, formattedExpr) {
+                    if (justEvaluated && animEnabled) {
+                        exprScale.snapTo(0.91f)
+                        exprScale.animateTo(
+                            targetValue = 1f,
+                            animationSpec = androidx.compose.animation.core.spring(
+                                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+                                stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+                            )
+                        )
+                    } else {
+                        exprScale.snapTo(1f)
+                    }
                 }
 
                 Box(
@@ -179,19 +213,29 @@ fun CalculatorScreen(
                         fontSize = exprFontSize,
                         lineHeight = exprFontSize * 1.15f,
                         fontWeight = FontWeight.Medium,
+                        fontFamily = displayFont,
                         maxLines = 1,
                         textAlign = TextAlign.End,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = exprScale.value
+                            scaleY = exprScale.value
+                            transformOrigin = TransformOrigin(1f, 0.5f)
+                        },
                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                     )
                 }
 
                 Spacer(Modifier.height(6.dp))
 
-                // Live preview result line
                 AnimatedContent(
                     targetState = previewText,
                     transitionSpec = {
-                        fadeIn(tween(90)) togetherWith fadeOut(tween(70))
+                        if (animEnabled) {
+                            (androidx.compose.animation.slideInVertically(tween(150)) { it / 2 } + fadeIn(tween(130))) togetherWith
+                                (androidx.compose.animation.slideOutVertically(tween(120)) { -it / 2 } + fadeOut(tween(100)))
+                        } else {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        }
                     },
                     label = "previewAnim"
                 ) { preview ->
@@ -200,6 +244,7 @@ fun CalculatorScreen(
                         color = if (isError) colors.danger else colors.textSecondary,
                         fontSize = if (isScientific) 22.sp else 26.sp,
                         fontWeight = FontWeight.Normal,
+                        fontFamily = displayFont,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.End,
@@ -209,7 +254,7 @@ fun CalculatorScreen(
             }
         }
 
-        // Subtle drag handle indicator for History swipe-down
+        // Subtle drag handle for History
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -221,7 +266,7 @@ fun CalculatorScreen(
                     .width(36.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(colors.surfaceBorder)
+                    .background(if (colors.isGlass) Color.White.copy(alpha = 0.28f) else colors.surfaceBorder)
                     .clickable { onOpenHistory() }
             )
         }
@@ -304,20 +349,28 @@ private fun BasicKeypad(
                     val isFunc = key in listOf("AC", "%", "BS")
                     val isOp = key in listOf("÷", "×", "−", "+")
                     val bg = when {
-                        isEq -> colors.accent
+                        isEq -> colors.keyEq
                         isFunc -> colors.keyFunc
                         isOp -> colors.keyOperator
                         else -> colors.keyDigit
                     }
                     val pressed = when {
-                        isEq -> colors.accentPressed
+                        isEq -> colors.keyEqPressed
                         isFunc -> colors.keyFuncPressed
                         isOp -> colors.keyOperatorPressed
                         else -> colors.keyDigitPressed
                     }
                     val fg = when {
-                        isEq -> colors.onAccent
+                        isEq -> colors.keyEqText
+                        isFunc -> colors.keyFuncText
+                        isOp -> colors.keyOperatorText
                         else -> colors.textPrimary
+                    }
+                    val bdr = when {
+                        isEq -> if (colors.isCyber) colors.accent else if (colors.isGlass) Color.White.copy(alpha = 0.5f) else Color.Transparent
+                        isFunc -> colors.keyFuncBorder
+                        isOp -> colors.keyOperatorBorder
+                        else -> colors.keyDigitBorder
                     }
                     val fontSize = when {
                         key == "AC" -> 22.sp
@@ -331,9 +384,14 @@ private fun BasicKeypad(
                         backgroundColor = bg,
                         pressedColor = pressed,
                         contentColor = fg,
-                        borderColor = if (!isEq && colors.isLight) colors.surfaceBorder else androidx.compose.ui.graphics.Color.Transparent,
+                        shape = colors.keyShape(isOperator = isOp, isEquals = isEq),
+                        borderColor = bdr,
+                        isGlass = colors.isGlass,
+                        isLight = colors.isLight,
+                        isRetro = colors.isRetro,
+                        isCyberGlow = colors.isCyber && (isOp || isEq || isFunc),
                         fontSize = fontSize,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = if (isEq && colors.isRetro) FontWeight.Bold else FontWeight.Medium,
                         hapticsEnabled = hapticsEnabled,
                         isBackspace = key == "BS",
                         modifier = Modifier.size(keySize),
@@ -412,24 +470,32 @@ private fun ScientificKeypad(
                     val isHighlighted = isActiveRad || isActiveDeg || isActiveInv
 
                     val bg = when {
-                        isEq -> colors.accent
+                        isEq -> colors.keyEq
                         isDigit -> colors.keyDigit
                         isOp -> colors.keyOperator
                         isFunc -> colors.keyFunc
                         else -> colors.keySci
                     }
                     val pressed = when {
-                        isEq -> colors.accentPressed
+                        isEq -> colors.keyEqPressed
                         isDigit -> colors.keyDigitPressed
                         isOp -> colors.keyOperatorPressed
                         isFunc -> colors.keyFuncPressed
                         else -> colors.keySciPressed
                     }
                     val fg = when {
-                        isEq -> colors.onAccent
+                        isEq -> colors.keyEqText
                         isHighlighted -> colors.accent
-                        isDigit || isOp || isFunc -> colors.textPrimary
-                        else -> colors.textSecondary
+                        isFunc -> colors.keyFuncText
+                        isOp -> colors.keyOperatorText
+                        isDigit -> colors.textPrimary
+                        else -> colors.keySciText
+                    }
+                    val bdr = when {
+                        isEq -> if (colors.isCyber) colors.accent else if (colors.isGlass) Color.White.copy(alpha = 0.45f) else Color.Transparent
+                        isFunc -> colors.keyFuncBorder
+                        isOp -> colors.keyOperatorBorder
+                        else -> colors.keyDigitBorder
                     }
                     val fontSize = when {
                         key in listOf("sin⁻¹", "cos⁻¹", "tan⁻¹") -> 13.5.sp
@@ -444,7 +510,12 @@ private fun ScientificKeypad(
                         backgroundColor = bg,
                         pressedColor = pressed,
                         contentColor = fg,
-                        borderColor = if (!isEq && colors.isLight) colors.surfaceBorder else androidx.compose.ui.graphics.Color.Transparent,
+                        shape = colors.keyShape(isOperator = isOp, isEquals = isEq),
+                        borderColor = bdr,
+                        isGlass = colors.isGlass,
+                        isLight = colors.isLight,
+                        isRetro = colors.isRetro,
+                        isCyberGlow = colors.isCyber && (isOp || isEq),
                         fontSize = fontSize,
                         fontWeight = if (isHighlighted || isEq) FontWeight.Bold else FontWeight.Medium,
                         hapticsEnabled = hapticsEnabled,

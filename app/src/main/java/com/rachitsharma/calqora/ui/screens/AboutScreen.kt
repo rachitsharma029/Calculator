@@ -30,8 +30,8 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.InstallMobile
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.LocalCafe
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -68,6 +68,7 @@ import com.rachitsharma.calqora.data.AppUpdater
 import com.rachitsharma.calqora.data.ReleaseInfo
 import com.rachitsharma.calqora.data.UpdateCheckResult
 import com.rachitsharma.calqora.ui.theme.LocalCalcColors
+import com.rachitsharma.calqora.ui.theme.themedSurface
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -142,7 +143,6 @@ fun AboutScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
     ) {
         Row(
             modifier = Modifier
@@ -153,9 +153,10 @@ fun AboutScreen(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(CircleShape)
-                    .background(colors.surface)
-                    .border(0.75.dp, colors.surfaceBorder, CircleShape)
+                    .themedSurface(
+                        colors = colors,
+                        shape = if (colors.isCyber || colors.isRetro) RoundedCornerShape(14.dp) else CircleShape
+                    )
                     .clickable { onBack() },
                 contentAlignment = Alignment.Center
             ) {
@@ -177,9 +178,7 @@ fun AboutScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(colors.surface)
-                    .border(0.75.dp, colors.surfaceBorder, RoundedCornerShape(26.dp))
+                    .themedSurface(colors = colors, shape = RoundedCornerShape(colors.cardRadiusDp.dp))
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -227,9 +226,7 @@ fun AboutScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(colors.surface)
-                    .border(0.75.dp, colors.surfaceBorder, RoundedCornerShape(24.dp))
+                    .themedSurface(colors = colors, shape = RoundedCornerShape(colors.cardRadiusDp.dp))
                     .padding(16.dp)
             ) {
                 when (val s = updateState) {
@@ -421,9 +418,7 @@ fun AboutScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(colors.surface)
-                    .border(0.75.dp, colors.surfaceBorder, RoundedCornerShape(24.dp))
+                    .themedSurface(colors = colors, shape = RoundedCornerShape(colors.cardRadiusDp.dp))
                     .clickable { openUrl(AppSettings.GITHUB_PROFILE_URL) }
                     .padding(18.dp)
             ) {
@@ -462,7 +457,7 @@ fun AboutScreen(
                             lineHeight = 16.sp
                         )
                     }
-                    Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -505,7 +500,7 @@ fun AboutScreen(
                         fontSize = 12.5.sp
                     )
                 }
-                Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = colors.chaiAccent, modifier = Modifier.size(20.dp))
+                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = colors.chaiAccent, modifier = Modifier.size(20.dp))
             }
 
             // Links Card
@@ -520,9 +515,7 @@ fun AboutScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(colors.surface)
-                    .border(0.75.dp, colors.surfaceBorder, RoundedCornerShape(24.dp))
+                    .themedSurface(colors = colors, shape = RoundedCornerShape(colors.cardRadiusDp.dp))
             ) {
                 AboutLinkRow(
                     icon = Icons.Rounded.Code,

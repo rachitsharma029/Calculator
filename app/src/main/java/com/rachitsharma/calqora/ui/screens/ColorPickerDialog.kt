@@ -81,7 +81,7 @@ fun HexColorPickerDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
-                .background(if (colors.isAmoled) Color(0xFF08080A) else colors.surface)
+                .background(colors.menuBg)
                 .border(1.dp, colors.surfaceBorder, RoundedCornerShape(28.dp))
                 .padding(20.dp)
         ) {

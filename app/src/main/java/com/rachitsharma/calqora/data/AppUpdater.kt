@@ -132,6 +132,8 @@ object AppUpdater {
 
             val total = conn.contentLengthLong.takeIf { it > 0 } ?: release.sizeBytes
             var downloaded = 0L
+            var lastEmitMs = 0L
+            var lastPct = -1
             conn.inputStream.use { input ->
                 FileOutputStream(target).use { output ->
                     val buf = ByteArray(16 * 1024)
@@ -140,7 +142,16 @@ object AppUpdater {
                         if (read == -1) break
                         output.write(buf, 0, read)
                         downloaded += read
-                        onProgress(downloaded, total)
+                        val now = System.currentTimeMillis()
+                        val pct = if (total > 0L) ((downloaded * 100L) / total).toInt() else -1
+                        if (pct != lastPct || now - lastEmitMs >= 80L || downloaded == total) {
+                            lastPct = pct
+                            lastEmitMs = now
+                            val snapDone = downloaded
+                            withContext(Dispatchers.Main) {
+                                onProgress(snapDone, total)
+                            }
+                        }
                     }
                     output.flush()
                 }
